@@ -1,0 +1,1317 @@
+<!doctype html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sila Detective | Investigasi Pancasila & Kasus Nasional</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b0f17',
+            slatepanel: '#111827',
+            cardbg: '#161f30',
+            amberhq: '#f59e0b',
+            crimson: '#ef4444',
+            emeraldok: '#10b981',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-obsidian: #0b0f17;
+      --bg-panel: #111827;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --accent-amber: #f59e0b;
+      --accent-crimson: #ef4444;
+      --accent-emerald: #10b981;
+    }
+
+    body {
+      background-color: var(--bg-obsidian);
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.06), transparent 35%),
+        radial-gradient(circle at 85% 85%, rgba(239, 68, 68, 0.05), transparent 35%),
+        linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      overflow-x: hidden;
+    }
+
+    .glass {
+      background: rgba(17, 24, 39, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .glass-card {
+      background: rgba(22, 31, 48, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      transition: all 0.22s ease;
+    }
+
+    .glass-card:hover {
+      border-color: rgba(245, 158, 11, 0.45);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Redacted censor bars */
+    .redacted {
+      background: #0f172a;
+      color: transparent;
+      border-radius: 4px;
+      padding: 0 6px;
+      cursor: pointer;
+      border: 1px dashed rgba(245, 158, 11, 0.5);
+      user-select: none;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+    .redacted:hover {
+      background: rgba(245, 158, 11, 0.18);
+    }
+    .redacted.revealed {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fde68a;
+      border-style: solid;
+      border-color: rgba(245, 158, 11, 0.6);
+      user-select: auto;
+    }
+
+    /* Stamp animation for solved case */
+    @keyframes stampIn {
+      0% { transform: scale(2.4) rotate(-18deg); opacity: 0; }
+      60% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-10deg); opacity: 1; }
+    }
+    .stamp-solved {
+      animation: stampIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    .pulse-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    /* Custom hotspot glow */
+    .hotspot-btn {
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .hotspot-btn:hover circle.ring-hover {
+      r: 22;
+      stroke-opacity: 1;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0b0f17; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* Sidebar mobile drawer transition */
+    #sidebar {
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Mobile Backdrop -->
+  <div id="mobile-backdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+  <div class="flex flex-1 min-h-screen">
+    <!-- Sidebar Workspace -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 glass border-r border-slate-800/80 flex flex-col -translate-x-full lg:translate-x-0 shrink-0">
+      <!-- Brand -->
+      <div class="p-5 border-b border-slate-800/80 flex items-center justify-between">
+        <a href="#home" onclick="navigate('home'); return false;" class="flex items-center gap-3 group">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-600/5 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-lg shadow-amber-500/10 group-hover:border-amber-400 transition">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M21 21l-4.35-4.35"></path>
+              <path d="M11 8v6M8 11h6" stroke-width="1.6" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="font-extrabold tracking-tight text-white leading-tight text-base">SILA <span class="text-amber-400">DETECTIVE</span></div>
+            <div class="font-mono text-[10px] tracking-[0.2em] text-slate-400 uppercase">Investigasi Pancasila</div>
+          </div>
+        </a>
+        <button class="lg:hidden text-slate-400 hover:text-white p-1" onclick="toggleSidebar(false)" aria-label="Tutup menu">✕</button>
+      </div>
+
+      <!-- Navigation -->
+      <div class="px-4 pt-5 pb-2">
+        <div class="font-mono text-[10px] tracking-[0.2em] text-slate-500 uppercase px-3 mb-2">Ruang Kerja</div>
+        <nav id="nav-links" class="space-y-1.5"></nav>
+      </div>
+
+      <!-- Quick Stats Mini -->
+      <div class="px-4 mt-4">
+        <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="text-slate-400 font-mono">STATUS BERKAS</span>
+            <span class="text-emerald-400 font-mono font-semibold" id="sidebar-solved-ratio">0/4</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="sidebar-case-progress" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-2">Pecahkan seluruh kasus untuk meraih pangkat <span class="text-amber-400">Inspektur Utama</span>.</p>
+        </div>
+      </div>
+
+      <!-- Agent Profile Card -->
+      <div class="mt-auto p-4 border-t border-slate-800/80">
+        <div class="rounded-xl bg-gradient-to-b from-slate-800/60 to-slate-900/80 border border-slate-700/60 p-4">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-amber-400">Profil Detektif</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+          </div>
+          <div id="agent-name" class="font-bold text-white text-sm truncate">Agen Tanpa Nama</div>
+          <div class="flex items-center justify-between mt-1">
+            <span id="agent-rank" class="font-mono text-[11px] text-slate-300">Kadet</span>
+            <span id="agent-xp-text" class="font-mono text-[11px] text-amber-400">0 XP</span>
+          </div>
+          <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden mt-2 border border-slate-800">
+            <div id="agent-xp-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-500" style="width: 10%"></div>
+          </div>
+          <button onclick="openProfileModal()" class="mt-3 w-full py-2 px-3 rounded-lg border border-slate-600/80 hover:border-amber-400 hover:bg-amber-500/10 text-xs font-medium text-slate-200 transition flex items-center justify-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+            Atur Nama Detektif
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 glass border-b border-slate-800/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:border-amber-400" aria-label="Buka menu">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <div class="flex items-center gap-2 font-mono text-xs sm:text-sm truncate">
+            <span class="text-slate-500 hidden sm:inline">DIVISI PANCASILA //</span>
+            <span id="breadcrumb" class="text-amber-400 font-semibold truncate">MARKAS UTAMA</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700/70 font-mono text-xs">
+            <span class="text-slate-400">XP:</span>
+            <span id="top-xp" class="text-amber-400 font-bold">0</span>
+          </div>
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 font-mono text-xs text-emerald-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+            <span class="hidden sm:inline">Sistem Forensik</span> Aktif
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Content View -->
+      <main id="app-content" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto"></main>
+
+      <!-- Footer -->
+      <footer class="border-t border-slate-800/80 px-6 py-4 text-center sm:flex sm:items-center sm:justify-between text-xs text-slate-500 font-mono">
+        <span>SILA DETECTIVE · Platform Edukasi & Forensik Pancasila</span>
+        <span class="block sm:inline mt-1 sm:mt-0">Seluruh kasus diadaptasi dari dinamika isu publik Indonesia untuk tujuan edukasi.</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Profile Modal (No alert/prompt!) -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 border border-slate-700 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Identitas Detektif</h3>
+        <button onclick="closeProfileModal()" class="text-slate-400 hover:text-white text-xl leading-none">✕</button>
+      </div>
+      <p class="text-sm text-slate-400 mb-4">Masukkan nama panggilan atau kode agen Anda untuk dicatat pada setiap berkas investigasi dan sertifikat vonis lokal.</p>
+      <label class="block font-mono text-xs text-amber-400 mb-1.5">KODE / NAMA AGEN</label>
+      <input id="input-agent-name" type="text" maxlength="28" placeholder="Contoh: Inspektur Raka" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none px-4 py-2.5 text-white text-sm mb-5" />
+      <div class="flex items-center justify-between gap-3">
+        <button onclick="resetAllProgress()" class="text-xs text-red-400 hover:text-red-300 font-mono underline">Reset Progres</button>
+        <div class="flex gap-2">
+          <button onclick="closeProfileModal()" class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 text-sm hover:bg-slate-800 transition">Batal</button>
+          <button onclick="saveAgentName()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">Simpan Identitas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    // =========================================================================
+    // DATA LAYER: KASUS NASIONAL & ENSIKLOPEDIA PANCASILA
+    // =========================================================================
+    const RANKS = [
+      { minXP: 0, title: "Kadet" },
+      { minXP: 150, title: "Penyidik Muda" },
+      { minXP: 350, title: "Detektif Senior" },
+      { minXP: 600, title: "Analis Forensik" },
+      { minXP: 900, title: "Inspektur Utama" }
+    ];
+
+    const SILA_DATA = [
+      {
+        num: 1,
+        name: "Ketuhanan Yang Maha Esa",
+        color: "amber",
+        icon: "★",
+        summary: "Menjamin kemerdekaan memeluk agama, toleransi antarumat beragama, dan larangan pemaksaan keyakinan dalam ruang publik maupun hukum.",
+        forensicNote: "Indikator pelanggaran: intimidasi terhadap rumah ibadah, ujaran kebencian bernuansa SARA, dan diskriminasi administratif berbasis keyakinan.",
+        points: [
+          "Menghormati kebebasan beribadah sesuai agama dan kepercayaan masing-masing.",
+          "Tidak memaksakan suatu agama atau kepercayaan kepada orang lain.",
+          "Membina kerukunan hidup di antara sesama umat beragama dan kepercayaan."
+        ]
+      },
+      {
+        num: 2,
+        name: "Kemanusiaan yang Adil dan Beradab",
+        color: "crimson",
+        icon: "⚖",
+        summary: "Menjunjung tinggi hak asasi manusia, asas praduga tak bersalah (due process of law), dan menolak segala bentuk persekusi serta rekayasa hukum.",
+        forensicNote: "Indikator pelanggaran: kriminalisasi tanpa bukti sah, doxxing, kekerasan aparat, dan penghakiman massa di media sosial.",
+        points: [
+          "Mengakui persamaan derajat, hak, dan kewajiban asasi setiap manusia.",
+          "Mengutamakan asas praduga tak bersalah dan pemeriksaan bukti secara adil.",
+          "Menolak tindakan semena-mena, fitnah, dan perlakuan tidak manusiawi."
+        ]
+      },
+      {
+        num: 3,
+        name: "Persatuan Indonesia",
+        color: "emerald",
+        icon: "🛡",
+        summary: "Menempatkan persatuan bangsa di atas kepentingan kelompok atau politik sesaat, serta menangkal polarisasi dan disinformasi terstruktur.",
+        forensicNote: "Indikator pelanggaran: penyebaran hoaks pemecah belah, narasi adu domba, dan manipulasi sentimen daerah/identitas.",
+        points: [
+          "Mampu menempatkan kepentingan bangsa dan negara di atas kepentingan golongan.",
+          "Menjaga ruang digital dari provokasi dan polarisasi yang mengancam keutuhan.",
+          "Memelihara ketertiban dan kedamaian masyarakat berbasis fakta."
+        ]
+      },
+      {
+        num: 4,
+        name: "Kerakyatan yang Dipimpin oleh Hikmat Kebijaksanaan dalam Permusyawaratan/Perwakilan",
+        color: "sky",
+        icon: "🏛",
+        summary: "Menjamin kebebasan menyampaikan pendapat secara bertanggung jawab, musyawarah mufakat, dan transparansi dalam pengambilan keputusan publik.",
+        forensicNote: "Indikator pelanggaran: pembungkaman kritik sah, pemaksaan kehendak mayoritas/penguasa, dan tidak adanya dialog publik yang jujur.",
+        points: [
+          "Tidak memaksakan kehendak kepada orang lain dalam forum musyawarah.",
+          "Mengutamakan musyawarah dalam mengambil keputusan untuk kepentingan bersama.",
+          "Menghormati kritik dan aspirasi warga negara yang disampaikan sesuai hukum."
+        ]
+      },
+      {
+        num: 5,
+        name: "Keadilan Sosial bagi Seluruh Rakyat Indonesia",
+        color: "violet",
+        icon: "◈",
+        summary: "Menuntut pemerataan kesejahteraan, pemberantasan korupsi, dan perlindungan terhadap hak masyarakat rentan atau terdampak bencana.",
+        forensicNote: "Indikator pelanggaran: penggelapan dana publik/bencana, proyek fiktif, suap perizinan, dan ketimpangan akses bantuan.",
+        points: [
+          "Menjaga keseimbangan antara hak dan kewajiban sosial.",
+          "Tidak melakukan perbuatan yang merugikan kepentingan umum (seperti korupsi).",
+          "Menghargai hasil kerja keras dan memastikan bantuan tepat sasaran."
+        ]
+      }
+    ];
+
+    const CASES = [
+      {
+        id: "silvia-listyo",
+        code: "KASUS-01",
+        priority: "SANGAT MENDESAK",
+        title: "Bayangan di Balik Kasus Silvia & Dugaan Rekayasa/Makar Listyo",
+        subtitle: "Edisi Khusus Fiksi-Inspirasi: Analisis Disinformasi, Asas Praduga Tak Bersalah & Bukti Digital",
+        disclaimer: "Diadaptasi dari Dinamika Isu Publik Indonesia untuk Edukasi Pancasila",
+        silaFocus: [2, 3],
+        xpReward: 250,
+        location: "Jakarta Pusat // Koordinat 6.1754° S, 106.8272° E",
+        date: "14 Oktober 2026",
+        briefing: "Sebuah potongan video dan dokumen yang diklaim sebagai 'surat perintah makar' milik tokoh publik Listyo viral tepat setelah laporan jurnalis independen Silvia memicu polemik nasional. Dalam hitungan jam, ruang digital terbelah menjadi dua kubu. Anda ditugaskan membedah dokumen bocor, memeriksa anomali tangkapan layar chat, dan memastikan apakah tuduhan tersebut berbasis bukti sah atau rekayasa disinformasi yang mengancam persatuan dan hak asasi.",
+        timeline: [
+          { time: "08:15 WIB", event: "Silvia merilis laporan awal mengenai dugaan kejanggalan prosedur penegakan hukum pada sebuah rapat koordinasi." },
+          { time: "11:40 WIB", event: "Akun anonim mengunggah potongan gambar 'Surat Perintah Makar' yang mencatut nama Listyo dan stempel instansi." },
+          { time: "14:05 WIB", event: "Tangkapan layar grup percakapan beredar luas, memicu gelombang doxxing terhadap Silvia dan tuntutan penghakiman massa." },
+          { time: "16:30 WIB", event: "Tim Forensik Digital Sila Detective dipanggil untuk memverifikasi metadata file dan keaslian tanda tangan." }
+        ],
+        evidence: [
+          {
+            id: "ev1-doc",
+            type: "DOKUMEN BOCOR",
+            title: "Memo Internal #MR-88/X",
+            summary: "Teks dokumen mengandung bagian yang disensor. Klik bagian gelap untuk membuka redaksi rahasia.",
+            renderType: "redacted",
+            content: `Kepada: Tim Analisis Media. Berdasarkan pemeriksaan awal terhadap file PDF "Perintah_Listyo_Final.pdf", ditemukan bahwa tanggal pembuatan dokumen adalah <span class="redacted" onclick="revealRedacted(this, 'silvia-listyo')">2 hari SEBELUM</span> rapat yang diklaim berlangsung. Selain itu, nomor registrasi surat <span class="redacted" onclick="revealRedacted(this, 'silvia-listyo')">tidak terdaftar</span> pada sistem arsip resmi. Kesimpulan sementara: indikasi kuat <span class="redacted" onclick="revealRedacted(this, 'silvia-listyo')">rekayasa digital</span>.`
+          },
+          {
+            id: "ev1-audio",
+            type: "TRANSKRIP AUDIO",
+            title: "Rekaman Suara Saksi Teknis",
+            summary: "Analisis gelombang suara percakapan di ruang redaksi.",
+            renderType: "audio",
+            transcript: `"Jangan langsung percaya tangkapan layar yang beredar. Font pada nominal dan stempel itu tidak rata, ada potongan piksel di sekitar nama Listyo. Kita harus junjung asas praduga tak bersalah sebelum membuat tuduhan makar."`
+          }
+        ],
+        challenges: [
+          {
+            id: "c1-visual",
+            type: "hotspot",
+            title: "Teka-Teki 1: Inspeksi Visual & Temukan Anomali",
+            instruction: "Periksa simulasi tangkapan layar 'Dokumen Bocor' di bawah ini. KLIK tepat pada bagian yang menunjukkan anomali/bukti rekayasa digital!",
+            svgType: "silvia_doc_anomaly",
+            hint: "Perhatikan kesesuaian nomor surat/tanggal pembuatan atau stempel pada dokumen.",
+            correctLabel: "Tanggal & Metadata Tidak Cocok",
+            explanation: "Tepat sekali! Timestamp pembuatan dokumen tertulis '2026-10-12' (sebelum kejadian 14 Okt) dengan font berbeda, membuktikan indikasi manipulasi dokumen."
+          },
+          {
+            id: "c1-match",
+            type: "match",
+            title: "Teka-Teki 2: Koneksi Bukti ke Nilai Pancasila",
+            instruction: "Cocokkan temuan investigasi di bawah ini dengan Sila Pancasila yang paling relevan dilanggar oleh tindakan persekusi dan rekayasa tuduhan:",
+            pairs: [
+              { clue: "Tindakan doxxing & penghakiman massa terhadap Silvia tanpa proses hukum sah", answer: 2 },
+              { clue: "Penyebaran hoaks makar yang memicu polarisasi dan kebencian antarkelompok", answer: 3 }
+            ],
+            options: [
+              { sila: 1, label: "Sila ke-1 (Ketuhanan)" },
+              { sila: 2, label: "Sila ke-2 (Kemanusiaan)" },
+              { sila: 3, label: "Sila ke-3 (Persatuan)" },
+              { sila: 5, label: "Sila ke-5 (Keadilan Sosial)" }
+            ],
+            explanation: "Penghakiman tanpa bukti sah melanggar Sila ke-2 (Kemanusiaan yang Adil & Beradab / asas praduga tak bersalah), sedangkan penyebaran hoaks pemecah belah melanggar Sila ke-3 (Persatuan Indonesia)."
+          },
+          {
+            id: "c1-verdict",
+            type: "verdict",
+            title: "Vonis Akhir Detektif",
+            instruction: "Berdasarkan seluruh bukti yang Anda temukan, pilih kesimpulan hukum & moral yang paling sesuai dengan nilai Pancasila:",
+            choices: [
+              {
+                text: "Segera menuntut Listyo karena tangkapan layar di media sosial sudah sangat viral dan dipercaya banyak orang.",
+                correct: false,
+                feedback: "Keliru. Viralitas bukan bukti hukum. Mengikuti tekanan massa justru melanggar asas praduga tak bersalah (Sila ke-2)."
+              },
+              {
+                text: "Menahan penyebaran klaim makar, mengusut pembuat dokumen rekayasa secara forensik, dan melindungi hak hukum Silvia maupun Listyo secara adil.",
+                correct: true,
+                feedback: "Vonis Sempurna! Anda menegakkan asas praduga tak bersalah (Sila ke-2) dan menjaga keutuhan ruang publik dari disinformasi (Sila ke-3)."
+              },
+              {
+                text: "Membungkam seluruh pemberitaan media agar masyarakat tidak tahu apa-apa tentang kasus ini.",
+                correct: false,
+                feedback: "Kurang tepat. Transparansi dan kebebasan pers yang bertanggung jawab tetap penting sesuai Sila ke-4."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "korupsi-bencana",
+        code: "KASUS-02",
+        priority: "TINGGI",
+        title: "Sindikat Korupsi Dana Bencana & Proyek Fiktif",
+        subtitle: "Audit Forensik Aliran Dana Bantuan Darurat & Pengadaan Logistik",
+        disclaimer: "Diadaptasi dari Dinamika Isu Publik Indonesia untuk Edukasi Pancasila",
+        silaFocus: [5, 2],
+        xpReward: 220,
+        location: "Kabupaten Harapan // Koordinat 0.7893° S, 113.9213° E",
+        date: "03 September 2026",
+        briefing: "Setelah banjir bandang melanda wilayah pemukiman warga, dana darurat sebesar Rp18,5 miliar dicairkan untuk pembangunan hunian sementara dan logistik. Namun di lapangan, warga masih kekurangan air bersih dan tenda layak. Anda harus melacak rekening penampung dan menemukan kejanggalan faktur pengadaan.",
+        timeline: [
+          { time: "Hari H+1", event: "Anggaran darurat Rp18,5 miliar disetujui melalui mekanisme pengadaan cepat." },
+          { time: "Hari H+5", event: "Vendor CV. Mega Jaya ditunjuk langsung tanpa verifikasi lapangan." },
+          { time: "Hari H+12", event: "Warga melaporkan hanya menerima 40% dari jumlah paket logistik yang tercatat di berita acara." },
+          { time: "Hari H+15", event: "Audit forensik menemukan adanya transfer balik (kickback) ke rekening perantara." }
+        ],
+        evidence: [
+          {
+            id: "ev2-doc",
+            type: "FAKTUR AUDIT",
+            title: "Rincian Pengadaan Tenda & Logistik",
+            summary: "Klik teks yang disensor untuk mengungkap temuan auditor.",
+            renderType: "redacted",
+            content: `Vendor CV. Mega Jaya menagih pengadaan <span class="redacted" onclick="revealRedacted(this, 'korupsi-bencana')">1.200 unit tenda</span>, namun hasil pengecekan fisik di gudang logistik hanya ditemukan <span class="redacted" onclick="revealRedacted(this, 'korupsi-bencana')">480 unit</span>. Sisanya diduga dialihkan sebagai <span class="redacted" onclick="revealRedacted(this, 'korupsi-bencana')">proyek fiktif</span>.`
+          }
+        ],
+        challenges: [
+          {
+            id: "c2-visual",
+            type: "hotspot",
+            title: "Teka-Teki 1: Temukan Angka Fiktif pada Invoice",
+            instruction: "Klik pada bagian tabel invoice SVG yang menunjukkan kejanggalan matematis/penggelembungan harga (mark-up)!",
+            svgType: "korupsi_invoice",
+            hint: "Kalikan jumlah unit dengan harga satuan, lalu bandingkan dengan total tagihan.",
+            correctLabel: "Total Tagihan Di-markup",
+            explanation: "Jeli sekali! 480 unit x Rp2.000.000 seharusnya Rp960.000.000, bukan Rp2.400.000.000. Ada selisih fiktif Rp1,44 miliar!"
+          },
+          {
+            id: "c2-match",
+            type: "match",
+            title: "Teka-Teki 2: Pelanggaran Nilai Pancasila",
+            instruction: "Hubungkan fakta korupsi dana bencana dengan sila Pancasila yang paling terdampak:",
+            pairs: [
+              { clue: "Penggelapan dana publik yang merampas hak dasar korban bencana", answer: 5 },
+              { clue: "Membiarkan pengungsi menderita tanpa perlindungan layak", answer: 2 }
+            ],
+            options: [
+              { sila: 1, label: "Sila ke-1 (Ketuhanan)" },
+              { sila: 2, label: "Sila ke-2 (Kemanusiaan)" },
+              { sila: 3, label: "Sila ke-3 (Persatuan)" },
+              { sila: 5, label: "Sila ke-5 (Keadilan Sosial)" }
+            ],
+            explanation: "Korupsi dana bencana merupakan pengkhianatan terhadap Sila ke-5 (Keadilan Sosial) dan Sila ke-2 (Kemanusiaan)."
+          },
+          {
+            id: "c2-verdict",
+            type: "verdict",
+            title: "Vonis Akhir Detektif",
+            instruction: "Apa langkah penegakan keadilan yang paling tepat?",
+            choices: [
+              {
+                text: "Menyelesaikan kasus secara diam-diam agar nama baik instansi tetap terjaga.",
+                correct: false,
+                feedback: "Salah. Menutupi korupsi justru melanggengkan ketidakadilan sosial."
+              },
+              {
+                text: "Membekukan aset hasil markup, memproses hukum pelaku secara transparan, dan segera menyalurkan sisa bantuan ke warga.",
+                correct: true,
+                feedback: "Tepat! Pemulihan hak korban dan transparansi hukum adalah wujud nyata Sila ke-5."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "hoaks-musyawarah",
+        code: "KASUS-03",
+        priority: "SEDANG",
+        title: "Konflik Hoaks & Polarisai Sosial Menjelang Musyawarah",
+        subtitle: "Melacak Sumber Bot Provokasi & Memulihkan Ruang Dialog Warga",
+        disclaimer: "Diadaptasi dari Dinamika Isu Publik Indonesia untuk Edukasi Pancasila",
+        silaFocus: [3, 4],
+        xpReward: 200,
+        location: "Kota Nusantara // Koordinat 0.9730° S, 116.7088° E",
+        date: "22 Agustus 2026",
+        briefing: "Menjelang musyawarah warga tentang penataan ruang hijau, ratusan pesan berantai bernada provokatif menyebar di grup pesan instan. Pesan tersebut mengadu domba dua kelompok masyarakat hingga rencana musyawarah hampir batal dan memicu ketegangan fisik.",
+        timeline: [
+          { time: "09:00 WIB", event: "Akun baru menyebarkan pesan suara editan mengenai keputusan sepihak." },
+          { time: "13:20 WIB", event: "Kelompok warga A dan B saling curiga dan membatalkan kehadiran dialog." },
+          { time: "15:10 WIB", event: "Analisis jaringan menemukan 40 akun terkoordinasi memposting kalimat identik." }
+        ],
+        evidence: [
+          {
+            id: "ev3-doc",
+            type: "LOG DIGITAL",
+            title: "Pola Pesan Berantai",
+            summary: "Klik teks tersembunyi untuk membuka sumber penyebaran.",
+            renderType: "redacted",
+            content: `Sebanyak 87% pesan provokatif berasal dari <span class="redacted" onclick="revealRedacted(this, 'hoaks-musyawarah')">jaringan akun bot otomatis</span> yang aktif dalam rentang 3 menit setelah isu diunggah. Tidak ada <span class="redacted" onclick="revealRedacted(this, 'hoaks-musyawarah')">bukti resmi</span> dari panitia musyawarah.`
+          }
+        ],
+        challenges: [
+          {
+            id: "c3-visual",
+            type: "hotspot",
+            title: "Teka-Teki 1: Identifikasi Ciri Bot / Pesan Terkoordinasi",
+            instruction: "Periksa log tangkapan layar media sosial di bawah. Klik pada pola waktu & teks yang mencirikan serangan bot terkoordinasi!",
+            svgType: "bot_network",
+            hint: "Cari postingan dengan kalimat persis sama yang muncul pada detik yang identik.",
+            correctLabel: "Pola Timestamp Identik",
+            explanation: "Benar! Tiga akun berbeda memposting teks provokasi yang 100% sama pada pukul 09:01:02 secara bersamaan—ciri khas akun bot terkoordinasi."
+          },
+          {
+            id: "c3-verdict",
+            type: "verdict",
+            title: "Vonis Akhir Detektif",
+            instruction: "Bagaimana cara terbaik mengembalikan keharmonisan warga?",
+            choices: [
+              {
+                text: "Membalas provokasi dengan pesan kemarahan agar kelompok lawan takut.",
+                correct: false,
+                feedback: "Salah. Membalas hoaks dengan amarah hanya memperburuk polarisasi."
+              },
+              {
+                text: "Mempublikasikan fakta forensik secara jernih dan membuka kembali forum musyawarah mufakat yang inklusif bagi seluruh warga.",
+                correct: true,
+                feedback: "Brilian! Anda menjaga Persatuan (Sila ke-3) dan memulihkan Musyawarah Mufakat (Sila ke-4)."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "toleransi-ibadah",
+        code: "KASUS-04",
+        priority: "TINGGI",
+        title: "Pelanggaran Toleransi & Penolakan Rumah Ibadah",
+        subtitle: "Investigasi Hak Konstitusional & Mediasi Kerukunan Umat Beragama",
+        disclaimer: "Diadaptasi dari Dinamika Isu Publik Indonesia untuk Edukasi Pancasila",
+        silaFocus: [1, 2],
+        xpReward: 200,
+        location: "Kota Sejahtera // Koordinat 6.9175° S, 107.6191° E",
+        date: "11 Juli 2026",
+        briefing: "Sebuah rumah ibadah yang telah mengantongi izin administratif lengkap tiba-tiba mendapat penolakan dari segelintir pihak karena isu hoaks soal perizinan. Polisi dan tokoh masyarakat meminta bantuan analisis Anda untuk meluruskan fakta dan memastikan hak beribadah terlindungi.",
+        timeline: [
+          { time: "10:00 WIB", event: "Surat izin lengkap telah ditandatangani oleh forum kerukunan setempat." },
+          { time: "19:30 WIB", event: "Muncul spanduk penolakan dengan klaim palsu bahwa izin belum dikantongi." },
+          { time: "21:00 WIB", event: "Mediasi awal dilakukan untuk meredam ketegangan dan memverifikasi dokumen asli." }
+        ],
+        evidence: [
+          {
+            id: "ev4-doc",
+            type: "ARSIP IZIN",
+            title: "Verifikasi Dokumen Perizinan",
+            summary: "Klik redaksi untuk membaca hasil cek keabsahan.",
+            renderType: "redacted",
+            content: `Status izin bangunan: <span class="redacted" onclick="revealRedacted(this, 'toleransi-ibadah')">SAH & TERVERIFIKASI</span>. Rekomendasi forum kerukunan umat beragama telah <span class="redacted" onclick="revealRedacted(this, 'toleransi-ibadah')">lengkap sejak Mei 2026</span>.`
+          }
+        ],
+        challenges: [
+          {
+            id: "c4-verdict",
+            type: "verdict",
+            title: "Vonis Akhir Detektif",
+            instruction: "Keputusan apa yang mencerminkan Sila ke-1 dan Sila ke-2?",
+            choices: [
+              {
+                text: "Menolak seluruh pembangunan karena ada tekanan suara minoritas yang keras.",
+                correct: false,
+                feedback: "Keliru. Negara wajib melindungi hak konstitusional warga untuk beribadah sesuai hukum."
+              },
+              {
+                text: "Melindungi hak beribadah sesuai izin yang sah, meluruskan hoaks perizinan, dan mengedepankan dialog kerukunan antarumat.",
+                correct: true,
+                feedback: "Sempurna! Anda menjaga kemerdekaan beragama (Sila ke-1) dan martabat kemanusiaan (Sila ke-2)."
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // STATE MANAGEMENT (LocalStorage Persistence)
+    // =========================================================================
+    const STORAGE_KEY = "sila_detective_v2_state";
+    const defaultState = {
+      name: "Agen Nusantara",
+      xp: 0,
+      solvedCases: [],
+      revealedRedactions: {},
+      completedChallenges: {}, // { caseId: [challengeId, ...] }
+      activeView: "home",
+      activeCaseId: null,
+      activeCaseTab: "timeline"
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultState };
+        return { ...defaultState, ...JSON.parse(raw) };
+      } catch {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+      updateGlobalUI();
+    }
+
+    function getRank(xp) {
+      let current = RANKS[0];
+      for (const r of RANKS) {
+        if (xp >= r.minXP) current = r;
+      }
+      return current.title;
+    }
+
+    function getNextRankXP(xp) {
+      for (const r of RANKS) {
+        if (xp < r.minXP) return r.minXP;
+      }
+      return 1000;
+    }
+
+    function addXP(amount, reason) {
+      const oldRank = getRank(state.xp);
+      state.xp += amount;
+      const newRank = getRank(state.xp);
+      saveState();
+      showToast(`+${amount} XP: ${reason}`, "amber");
+      if (newRank !== oldRank) {
+        showToast(`NAIK PANGKAT! Anda kini ${newRank}`, "emerald");
+        fireConfetti();
+      }
+    }
+
+    // =========================================================================
+    // UI HELPERS (Toasts, Sidebar, Modal, Confetti)
+    // =========================================================================
+    function showToast(msg, type = "amber") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const colors = {
+        amber: "border-amber-500/50 bg-slate-900/95 text-amber-300",
+        emerald: "border-emerald-500/50 bg-slate-900/95 text-emerald-300",
+        crimson: "border-red-500/50 bg-slate-900/95 text-red-300"
+      };
+      el.className = `pointer-events-auto rounded-xl border px-4 py-3 shadow-2xl text-xs font-mono flex items-center gap-2.5 transform transition-all duration-300 translate-y-4 opacity-0 ${colors[type] || colors.amber}`;
+      el.innerHTML = `<span class="text-base">${type === 'emerald' ? '✓' : type === 'crimson' ? '!' : '◈'}</span><span>${msg}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove("translate-y-4", "opacity-0"));
+      setTimeout(() => {
+        el.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById("sidebar");
+      const bd = document.getElementById("mobile-backdrop");
+      if (open) {
+        sb.classList.remove("-translate-x-full");
+        bd.classList.remove("hidden");
+      } else {
+        sb.classList.add("-translate-x-full");
+        bd.classList.add("hidden");
+      }
+    }
+
+    function openProfileModal() {
+      document.getElementById("input-agent-name").value = state.name;
+      const modal = document.getElementById("profile-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeProfileModal() {
+      const modal = document.getElementById("profile-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveAgentName() {
+      const val = document.getElementById("input-agent-name").value.trim();
+      if (!val) return showToast("Nama tidak boleh kosong!", "crimson");
+      state.name = val;
+      saveState();
+      closeProfileModal();
+      showToast(`Identitas diperbarui: ${val}`, "emerald");
+    }
+
+    function resetAllProgress() {
+      state = { ...defaultState };
+      saveState();
+      closeProfileModal();
+      navigate("home");
+      showToast("Seluruh progres investigasi telah direset.", "amber");
+    }
+
+    function fireConfetti() {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const particles = Array.from({ length: 70 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 100,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4,
+        size: 5 + Math.random() * 5,
+        color: ["#f59e0b", "#10b981", "#38bdf8", "#ef4444", "#fde68a"][Math.floor(Math.random() * 5)],
+        rot: Math.random() * 360
+      }));
+      let frame = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 5;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 120) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      tick();
+    }
+
+    function updateGlobalUI() {
+      document.getElementById("agent-name").textContent = state.name;
+      const rank = getRank(state.xp);
+      document.getElementById("agent-rank").textContent = rank;
+      document.getElementById("agent-xp-text").textContent = `${state.xp} XP`;
+      document.getElementById("top-xp").textContent = state.xp;
+
+      const nextXP = getNextRankXP(state.xp);
+      const pct = Math.min(100, Math.max(8, Math.round((state.xp / nextXP) * 100)));
+      document.getElementById("agent-xp-bar").style.width = `${pct}%`;
+
+      const solvedCount = state.solvedCases.length;
+      document.getElementById("sidebar-solved-ratio").textContent = `${solvedCount}/${CASES.length}`;
+      document.getElementById("sidebar-case-progress").style.width = `${Math.round((solvedCount / CASES.length) * 100)}%`;
+
+      const navItems = [
+        { id: "home", label: "Markas Utama", icon: `<path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/>` },
+        { id: "cases", label: "Arsip Kasus", icon: `<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>` },
+        { id: "encyclopedia", label: "Ensiklopedia Sila", icon: `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>` }
+      ];
+
+      document.getElementById("nav-links").innerHTML = navItems.map(item => {
+        const active = state.activeView === item.id || (state.activeView === "case" && item.id === "cases");
+        return `
+          <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${active ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30' : 'text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent'}">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${item.icon}</svg>
+            <span>${item.label}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function navigate(view, caseId = null) {
+      state.activeView = view;
+      if (caseId) {
+        state.activeCaseId = caseId;
+        state.activeCaseTab = "timeline";
+      }
+      toggleSidebar(false);
+      updateGlobalUI();
+      renderView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderView() {
+      const container = document.getElementById("app-content");
+      const bc = document.getElementById("breadcrumb");
+
+      if (state.activeView === "home") {
+        bc.textContent = "MARKAS UTAMA";
+        container.innerHTML = renderHome();
+      } else if (state.activeView === "cases") {
+        bc.textContent = "ARSIP KASUS NASIONAL";
+        container.innerHTML = renderCasesList();
+      } else if (state.activeView === "case") {
+        const c = CASES.find(x => x.id === state.activeCaseId) || CASES[0];
+        bc.textContent = `RUANG INVESTIGASI // ${c.code}`;
+        container.innerHTML = renderCaseWorkspace(c);
+      } else if (state.activeView === "encyclopedia") {
+        bc.textContent = "ENSIKLOPEDIA NILAI PANCASILA";
+        container.innerHTML = renderEncyclopedia();
+      }
+    }
+
+    // =========================================================================
+    // VIEW: MARKAS UTAMA (DASHBOARD)
+    // =========================================================================
+    function renderHome() {
+      const solved = state.solvedCases.length;
+      const featured = CASES[0];
+      const isFeaturedSolved = state.solvedCases.includes(featured.id);
+
+      return `
+        <div class="space-y-8">
+          <!-- Hero -->
+          <section class="relative overflow-hidden rounded-3xl glass-card p-6 sm:p-10 border border-slate-700/70">
+            <div class="absolute -right-16 -top-16 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-16 -bottom-16 w-72 h-72 bg-red-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10 max-w-3xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono text-xs mb-4">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 pulse-dot"></span>
+                MARKAS FORENSIK DIGITAL & ETIKA KEBANGSAAN
+              </div>
+              <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
+                Ungkap Fakta. <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-yellow-200">Tegakkan Pancasila.</span>
+              </h1>
+              <p class="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed">
+                Selamat datang, <strong class="text-white">${state.name}</strong>. Anda bertugas sebagai penyidik independen untuk membedah bukti digital, mengidentifikasi rekayasa dokumen, menangkal hoaks, dan menjatuhkan vonis berbasis 5 Sila Pancasila.
+              </p>
+              <div class="mt-7 flex flex-wrap gap-3">
+                <button onclick="navigate('case', '${featured.id}')" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition flex items-center gap-2 shadow-lg shadow-amber-500/20">
+                  <span>Buka Kasus Utama</span>
+                  <span>→</span>
+                </button>
+                <button onclick="navigate('cases')" class="px-5 py-3 rounded-xl border border-slate-600 hover:border-amber-400 text-white font-semibold text-sm transition">
+                  Lihat Semua Arsip Kasus
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Quick Stats -->
+          <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="glass-card rounded-2xl p-5">
+              <div class="font-mono text-xs text-slate-400 uppercase tracking-wider">Kasus Terpecahkan</div>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-3xl font-extrabold text-white">${solved}</span>
+                <span class="text-slate-500 font-mono text-sm">/ ${CASES.length} berkas</span>
+              </div>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+              <div class="font-mono text-xs text-slate-400 uppercase tracking-wider">Pangkat Detektif</div>
+              <div class="mt-2 text-2xl font-extrabold text-amber-400">${getRank(state.xp)}</div>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+              <div class="font-mono text-xs text-slate-400 uppercase tracking-wider">Total Pengalaman</div>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-3xl font-extrabold text-emerald-400">${state.xp}</span>
+                <span class="text-slate-500 font-mono text-sm">XP</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Featured Urgent Case -->
+          <section>
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500 pulse-dot"></span>
+                Prioritas Investigasi Utama
+              </h2>
+              <button onclick="navigate('cases')" class="font-mono text-xs text-amber-400 hover:underline">Semua Berkas →</button>
+            </div>
+            <div onclick="navigate('case', '${featured.id}')" class="cursor-pointer glass-card rounded-2xl p-6 border border-red-500/30 hover:border-amber-400 transition">
+              <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span class="font-mono text-xs px-2.5 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30">${featured.code} · ${featured.priority}</span>
+                <span class="font-mono text-xs px-2.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${featured.disclaimer}</span>
+                ${isFeaturedSolved ? `<span class="font-mono text-xs px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">TERPECAHKAN</span>` : ''}
+              </div>
+              <h3 class="text-xl sm:text-2xl font-bold text-white">${featured.title}</h3>
+              <p class="mt-2 text-sm text-slate-400 max-w-3xl">${featured.briefing}</p>
+              <div class="mt-4 flex flex-wrap items-center gap-4 text-xs font-mono text-amber-400">
+                <span>Reward: +${featured.xpReward} XP</span>
+                <span class="text-slate-500">|</span>
+                <span class="text-slate-300">${featured.location}</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW: ARSIP KASUS
+    // =========================================================================
+    function renderCasesList() {
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Arsip Kasus Nasional</h1>
+            <p class="text-sm text-slate-400 mt-1">Pilih berkas investigasi untuk memulai pemeriksaan forensik, membuka bukti rahasia, dan menyelesaikan teka-teki Pancasila.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${CASES.map(c => {
+              const solved = state.solvedCases.includes(c.id);
+              const priorityColor = c.priority === "SANGAT MENDESAK"
+                ? "bg-red-500/15 text-red-400 border-red-500/30"
+                : c.priority === "TINGGI"
+                ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                : "bg-sky-500/15 text-sky-400 border-sky-500/30";
+              return `
+                <div onclick="navigate('case', '${c.id}')" class="cursor-pointer glass-card rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden">
+                  ${solved ? `<div class="absolute top-4 right-4 font-mono text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">✓ TERPECAHKAN</div>` : ''}
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                      <span class="font-mono text-xs px-2.5 py-0.5 rounded border ${priorityColor}">${c.code}</span>
+                      <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">+${c.xpReward} XP</span>
+                    </div>
+                    <h2 class="text-lg font-bold text-white leading-snug pr-20">${c.title}</h2>
+                    <p class="text-xs font-mono text-amber-400/90 mt-1.5">${c.disclaimer}</p>
+                    <p class="text-sm text-slate-400 mt-3 line-clamp-3">${c.briefing}</p>
+                  </div>
+                  <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs">
+                    <div class="flex gap-1.5">
+                      ${c.silaFocus.map(s => `<span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 font-mono">Sila #${s}</span>`).join('')}
+                    </div>
+                    <span class="font-mono text-amber-400 font-semibold">${solved ? 'Tinjau Berkas →' : 'Investigasi →'}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VIEW: RUANG INVESTIGASI (CASE WORKSPACE)
+    // =========================================================================
+    function switchCaseTab(tab) {
+      state.activeCaseTab = tab;
+      renderView();
+    }
+
+    function renderCaseWorkspace(c) {
+      const solved = state.solvedCases.includes(c.id);
+      const completedCount = (state.completedChallenges[c.id] || []).length;
+
+      return `
+        <div class="space-y-6">
+          <!-- Back & Case Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button onclick="navigate('cases')" class="text-xs font-mono text-slate-400 hover:text-amber-400 flex items-center gap-1.5">← Kembali ke Arsip Kasus</button>
+            <div class="font-mono text-xs text-slate-400">${c.date} · ${c.location}</div>
+          </div>
+
+          <div class="relative glass-card rounded-3xl p-6 sm:p-8 overflow-hidden">
+            ${solved ? `<div class="stamp-solved pointer-events-none absolute top-6 right-6 border-4 border-emerald-400/80 text-emerald-400 font-mono font-extrabold text-xl sm:text-2xl px-4 py-1.5 rounded-xl tracking-widest opacity-90">TERPECAHKAN</div>` : ''}
+            <div class="flex flex-wrap gap-2 mb-3">
+              <span class="font-mono text-xs px-2.5 py-0.5 rounded bg-red-500/15 text-red-400 border border-red-500/30">${c.code} · ${c.priority}</span>
+              <span class="font-mono text-xs px-2.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30">${c.disclaimer}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white max-w-4xl">${c.title}</h1>
+            <p class="mt-3 text-sm sm:text-base text-slate-300 max-w-4xl leading-relaxed">${c.briefing}</p>
+
+            <!-- Tabs -->
+            <div class="mt-6 flex flex-wrap gap-2 border-t border-slate-800 pt-5">
+              ${[
+                { id: "timeline", label: "1. Berkas Kronologi" },
+                { id: "evidence", label: "2. Papan Bukti Forensik" },
+                { id: "quiz", label: `3. Teka-Teki & Vonis (${completedCount}/${c.challenges.length})` }
+              ].map(t => `
+                <button onclick="switchCaseTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${state.activeCaseTab === t.id ? 'bg-amber-500 text-slate-950' : 'bg-slate-900/80 text-slate-300 border border-slate-700 hover:border-amber-400'}">
+                  ${t.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Active Tab Body -->
+          <div>
+            ${state.activeCaseTab === "timeline" ? renderTimelineTab(c) : ''}
+            ${state.activeCaseTab === "evidence" ? renderEvidenceTab(c) : ''}
+            ${state.activeCaseTab === "quiz" ? renderQuizTab(c) : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTimelineTab(c) {
+      return `
+        <div class="glass-card rounded-2xl p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-white">Kronologi Kejadian</h2>
+            <span class="font-mono text-xs text-slate-400">${c.timeline.length} Titik Waktu</span>
+          </div>
+          <div class="relative border-l-2 border-amber-500/40 ml-3 space-y-6 pl-6">
+            ${c.timeline.map(item => `
+              <div class="relative">
+                <span class="w-3.5 h-3.5 rounded-full bg-amber-400 ring-4 ring-slate-900 absolute -left-[32px] top-1"></span>
+                <div class="font-mono text-xs text-amber-400 font-semibold">${item.time}</div>
+                <p class="text-sm text-slate-200 mt-1 leading-relaxed">${item.event}</p>
+              </div>
+            `).join('')}
+          </div>
+          <div class="pt-4 border-t border-slate-800 flex justify-end">
+            <button onclick="switchCaseTab('evidence')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">Lanjut ke Papan Bukti →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function revealRedacted(el, caseId) {
+      if (!el.classList.contains("revealed")) {
+        el.classList.add("revealed");
+        showToast("Teks rahasia berhasil dibuka!", "emerald");
+      }
+    }
+
+    function renderEvidenceTab(c) {
+      return `
+        <div class="space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            ${c.evidence.map(ev => `
+              <div class="glass-card rounded-2xl p-6 border border-slate-700/80">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-mono text-[11px] px-2.5 py-0.5 rounded bg-slate-800 text-amber-400 border border-slate-700">${ev.type}</span>
+                  <span class="font-mono text-[10px] text-slate-500">TERVERIFIKASI</span>
+                </div>
+                <h3 class="text-lg font-bold text-white">${ev.title}</h3>
+                <p class="text-xs text-slate-400 mt-1 mb-4">${ev.summary}</p>
+                ${ev.renderType === 'redacted' ? `
+                  <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4 font-mono text-xs sm:text-sm leading-7 text-slate-300">
+                    ${ev.content}
+                  </div>
+                ` : `
+                  <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-4">
+                    <div class="flex items-center gap-1 h-8 mb-3">
+                      ${[35,65,45,90,75,40,85,55,95,60,40,70,50,30,60,80,45].map(h => `<div class="flex-1 bg-amber-500/70 rounded-full" style="height:${h}%"></div>`).join('')}
+                    </div>
+                    <p class="font-mono text-xs text-slate-300 italic leading-relaxed">${ev.transcript}</p>
+                  </div>
+                `}
+              </div>
+            `).join('')}
+          </div>
+          <div class="flex justify-end">
+            <button onclick="switchCaseTab('quiz')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">Masuk ke Teka-Teki & Vonis →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MINI-GAMES: HOTSPOT SVG, MATCHING, & VERDICT
+    // =========================================================================
+    function renderQuizTab(c) {
+      const done = state.completedChallenges[c.id] || [];
+      return `
+        <div class="space-y-6">
+          ${c.challenges.map((ch, idx) => {
+            const isDone = done.includes(ch.id);
+            return `
+              <div class="glass-card rounded-2xl p-6 border ${isDone ? 'border-emerald-500/40' : 'border-slate-700/80'}">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <span class="font-mono text-xs text-amber-400 font-semibold">${ch.title}</span>
+                  ${isDone ? `<span class="font-mono text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">✓ SELESAI</span>` : `<span class="font-mono text-xs text-slate-500">Langkah ${idx + 1}/${c.challenges.length}</span>`}
+                </div>
+                <p class="text-sm text-slate-300 mb-4">${ch.instruction}</p>
+
+                ${ch.type === 'hotspot' ? renderHotspotSVG(c.id, ch, isDone) : ''}
+                ${ch.type === 'match' ? renderMatchGame(c.id, ch, isDone) : ''}
+                ${ch.type === 'verdict' ? renderVerdictGame(c.id, ch, isDone) : ''}
+
+                <div id="fb-${ch.id}" class="${isDone ? '' : 'hidden'} mt-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3.5 text-xs text-emerald-300 leading-relaxed">
+                  <strong>Analisis Forensik:</strong> ${ch.explanation || 'Keputusan Anda tepat dan selaras dengan nilai Pancasila.'}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderHotspotSVG(caseId, ch, isDone) {
+      if (ch.svgType === "silvia_doc_anomaly") {
+        return `
+          <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950 p-3">
+            <svg viewBox="0 0 600 240" class="w-full h-auto max-h-72">
+              <rect x="20" y="15" width="560" height="210" rx="8" fill="#1e293b" stroke="#475569"/>
+              <text x="45" y="50" fill="#94a3b8" font-family="JetBrains Mono" font-size="13">DOKUMEN RAHASIA // ARSIP BOCOR</text>
+              <line x1="45" y1="62" x2="555" y2="62" stroke="#334155"/>
+              <text x="45" y="95" fill="#e2e8f0" font-family="Inter" font-size="14" font-weight="bold">SUBJEK: Dugaan Memo Koordinasi (Listyo)</text>
+              <text x="45" y="125" fill="#cbd5e1" font-family="Inter" font-size="13">Tanggal Kejadian Rapat: 14 Oktober 2026</text>
+              <text x="45" y="155" fill="#cbd5e1" font-family="Inter" font-size="13">Status Arsip: Tidak Ditemukan di Server Resmi</text>
+
+              <!-- CLICKABLE ANOMALY HOTSPOT -->
+              <g class="hotspot-btn" onclick="solveHotspot('${caseId}', '${ch.id}', true)">
+                <rect x="330" y="168" width="225" height="36" rx="6" fill="rgba(239,68,68,0.18)" stroke="#ef4444" stroke-dasharray="4 3" stroke-width="1.5"/>
+                <text x="342" y="191" fill="#fca5a5" font-family="JetBrains Mono" font-size="12">CREATED: 2026-10-12 03:11</text>
+                ${isDone ? `<circle cx="535" cy="186" r="11" fill="#10b981"/><text x="531" y="190" fill="#052e16" font-size="13" font-weight="bold">✓</text>` : ''}
+              </g>
+              <text x="45" y="191" fill="#64748b" font-family="JetBrains Mono" font-size="11">[Klik bagian merah/anomali untuk verifikasi]</text>
+            </svg>
+          </div>
+          <p class="text-[11px] font-mono text-slate-500 mt-2">Petunjuk: ${ch.hint}</p>
+        `;
+      }
+
+      if (ch.svgType === "korupsi_invoice") {
+        return `
+          <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950 p-3">
+            <svg viewBox="0 0 600 210" class="w-full h-auto max-h-64">
+              <rect x="20" y="15" width="560" height="180" rx="8" fill="#1e293b" stroke="#475569"/>
+              <text x="40" y="48" fill="#f59e0b" font-family="JetBrains Mono" font-size="14" font-weight="bold">INVOICE PENGADAAN // CV. MEGA JAYA</text>
+              <line x1="40" y1="60" x2="560" y2="60" stroke="#334155"/>
+              <text x="40" y="92" fill="#e2e8f0" font-family="Inter" font-size="13">Item: Tenda Darurat Pengungsi</text>
+              <text x="40" y="120" fill="#cbd5e1" font-family="JetBrains Mono" font-size="13">Jumlah Fisik: 480 Unit  |  Harga Satuan: Rp2.000.000</text>
+              <g class="hotspot-btn" onclick="solveHotspot('${caseId}', '${ch.id}', true)">
+                <rect x="38" y="138" width="520" height="40" rx="6" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-dasharray="4 3"/>
+                <text x="52" y="163" fill="#fde68a" font-family="JetBrains Mono" font-size="14" font-weight="bold">TOTAL DITAGIHKAN: Rp 2.400.000.000  (KLIK JIKA MARKUP)</text>
+              </g>
+            </svg>
+          </div>
+          <p class="text-[11px] font-mono text-slate-500 mt-2">Petunjuk: ${ch.hint}</p>
+        `;
+      }
+
+      return `
+        <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950 p-3">
+          <svg viewBox="0 0 600 220" class="w-full h-auto max-h-64">
+            <rect x="20" y="15" width="560" height="190" rx="8" fill="#1e293b" stroke="#475569"/>
+            <text x="40" y="46" fill="#38bdf8" font-family="JetBrains Mono" font-size="13">LOG JARINGAN MEDIA SOSIAL</text>
+            <g class="hotspot-btn" onclick="solveHotspot('${caseId}', '${ch.id}', true)">
+              <rect x="40" y="65" width="520" height="115" rx="6" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-dasharray="4 3"/>
+              <text x="55" y="95" fill="#e2e8f0" font-family="JetBrains Mono" font-size="12">@akun_091 [09:01:02] "Batalkan musyawarah sekarang juga!!"</text>
+              <text x="55" y="125" fill="#e2e8f0" font-family="JetBrains Mono" font-size="12">@akun_882 [09:01:02] "Batalkan musyawarah sekarang juga!!"</text>
+              <text x="55" y="155" fill="#e2e8f0" font-family="JetBrains Mono" font-size="12">@akun_774 [09:01:02] "Batalkan musyawarah sekarang juga!!"</text>
+            </g>
+          </svg>
+        </div>
+        <p class="text-[11px] font-mono text-slate-500 mt-2">Petunjuk: ${ch.hint}</p>
+      `;
+    }
+
+    function solveHotspot(caseId, challengeId, ok) {
+      if (!ok) return;
+      markChallengeDone(caseId, challengeId, 40, "Anomali visual berhasil ditemukan!");
+    }
+
+    function renderMatchGame(caseId, ch, isDone) {
+      return `
+        <div class="space-y-3">
+          ${ch.pairs.map((p, i) => `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-slate-950/70 border border-slate-800 p-3.5">
+              <span class="text-xs sm:text-sm text-slate-200">${p.clue}</span>
+              <select id="match-${ch.id}-${i}" ${isDone ? 'disabled' : ''} class="rounded-lg bg-slate-900 border border-slate-700 text-xs text-white px-3 py-2 focus:border-amber-400 outline-none shrink-0">
+                <option value="">Pilih Sila...</option>
+                ${ch.options.map(o => `<option value="${o.sila}" ${isDone && o.sila === p.answer ? 'selected' : ''}>${o.label}</option>`).join('')}
+              </select>
+            </div>
+          `).join('')}
+          ${!isDone ? `<button onclick="checkMatch('${caseId}', '${ch.id}')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">Verifikasi Koneksi Bukti</button>` : ''}
+        </div>
+      `;
+    }
+
+    function checkMatch(caseId, challengeId) {
+      const c = CASES.find(x => x.id === caseId);
+      const ch = c.challenges.find(x => x.id === challengeId);
+      let allCorrect = true;
+      ch.pairs.forEach((p, i) => {
+        const val = parseInt(document.getElementById(`match-${ch.id}-${i}`).value, 10);
+        if (val !== p.answer) allCorrect = false;
+      });
+      if (allCorrect) {
+        markChallengeDone(caseId, challengeId, 50, "Koneksi bukti & Sila Pancasila tepat!");
+      } else {
+        showToast("Ada koneksi yang kurang tepat. Coba periksa kembali.", "crimson");
+      }
+    }
+
+    function renderVerdictGame(caseId, ch, isDone) {
+      return `
+        <div class="space-y-2.5">
+          ${ch.choices.map((opt, idx) => `
+            <button ${isDone ? 'disabled' : ''} onclick="submitVerdict('${caseId}', '${ch.id}', ${idx})" class="w-full text-left p-4 rounded-xl border transition text-xs sm:text-sm ${isDone && opt.correct ? 'bg-emerald-500/15 border-emerald-500 text-emerald-200' : 'bg-slate-950/70 border-slate-800 hover:border-amber-400 text-slate-200'}">
+              ${opt.text}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function submitVerdict(caseId, challengeId, idx) {
+      const c = CASES.find(x => x.id === caseId);
+      const ch = c.challenges.find(x => x.id === challengeId);
+      const chosen = ch.choices[idx];
+      if (chosen.correct) {
+        markChallengeDone(caseId, challengeId, 60, "Vonis diterima! Analisis sangat tajam.");
+        checkCaseSolved(c);
+      } else {
+        showToast(chosen.feedback, "crimson");
+      }
+    }
+
+    function markChallengeDone(caseId, challengeId, xpGain, msg) {
+      if (!state.completedChallenges[caseId]) state.completedChallenges[caseId] = [];
+      if (!state.completedChallenges[caseId].includes(challengeId)) {
+        state.completedChallenges[caseId].push(challengeId);
+        addXP(xpGain, msg);
+      }
+      renderView();
+    }
+
+    function checkCaseSolved(c) {
+      const done = state.completedChallenges[c.id] || [];
+      if (done.length >= c.challenges.length && !state.solvedCases.includes(c.id)) {
+        state.solvedCases.push(c.id);
+        addXP(c.xpReward, `Kasus ${c.code} TERPECAHKAN!`);
+        fireConfetti();
+        renderView();
+      }
+    }
+
+    // =========================================================================
+    // VIEW: ENSIKLOPEDIA PANCASILA
+    // =========================================================================
+    function renderEncyclopedia() {
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Ensiklopedia Nilai Pancasila</h1>
+            <p class="text-sm text-slate-400 mt-1">Panduan referensi cepat 5 Sila Pancasila dan penerapannya dalam analisis forensik, hukum, serta etika warga negara.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${SILA_DATA.map(s => `
+              <div class="glass-card rounded-2xl p-6">
+                <div class="flex items-center gap-3 mb-3">
+                  <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-lg">${s.icon}</div>
+                  <div>
+                    <div class="font-mono text-[11px] text-amber-400">SILA KE-${s.num}</div>
+                    <h2 class="text-base font-bold text-white">${s.name}</h2>
+                  </div>
+                </div>
+                <p class="text-sm text-slate-300 leading-relaxed mb-3">${s.summary}</p>
+                <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 text-xs text-slate-400 mb-3">
+                  <strong class="text-amber-400 font-mono">Catatan Forensik:</strong> ${s.forensicNote}
+                </div>
+                <ul class="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
+                  ${s.points.map(pt => `<li>${pt}</li>`).join('')}
+                </ul>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      updateGlobalUI();
+      renderView();
+    });
+  </script>
+</body>
+</html>
